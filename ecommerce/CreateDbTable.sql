@@ -7,6 +7,9 @@
 -- DROP EXISTING TABLES (for clean setup)
 -- ============================================
 
+-- new tables are dropped first because they depend on the tables below
+DROP TABLE IF EXISTS public.comment CASCADE;
+DROP TABLE IF EXISTS public.review CASCADE;
 DROP TABLE IF EXISTS public.sale_order_item CASCADE;
 DROP TABLE IF EXISTS public.sale_order CASCADE;
 DROP TABLE IF EXISTS public.member CASCADE;
@@ -62,21 +65,31 @@ CREATE TABLE public.sale_order_item (
     CONSTRAINT fk_sale_order_item_product FOREIGN KEY (product_id) REFERENCES public.product(id)
 );
 
-CREATE TABLE review (
+-- ============================================
+-- CREATE TABLES (Added: Review & Comment features)
+-- ============================================
+
+CREATE TABLE public.review (
     id SERIAL PRIMARY KEY,
-    member_id INT NOT NULL REFERENCES member(id),
-    product_id INT NOT NULL REFERENCES product(id),
-    sale_order_id INT NOT NULL REFERENCES sale_order(id),
-    rating INT CHECK (rating BETWEEN 1 AND 5) NOT NULL,
+    member_id INTEGER NOT NULL,
+    product_id INTEGER NOT NULL,
+    rating INTEGER NOT NULL,
     review_text TEXT NOT NULL,
-    last_updated TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+    last_updated TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_review_member FOREIGN KEY (member_id) REFERENCES public.member(id),
+    CONSTRAINT fk_review_product FOREIGN KEY (product_id) REFERENCES public.product(id),
+    CONSTRAINT uq_review_member_product UNIQUE (member_id, product_id),
+    CONSTRAINT chk_review_rating CHECK (rating BETWEEN 1 AND 5)
 );
 
-CREATE TABLE comment (
+CREATE TABLE public.comment (
     id SERIAL PRIMARY KEY,
-    review_id INT NOT NULL REFERENCES review(id) ON DELETE CASCADE,
-    member_id INT NOT NULL REFERENCES member(id),
-    parent_comment_id INT REFERENCES comment(id) ON DELETE CASCADE,
+    review_id INTEGER NOT NULL,
+    member_id INTEGER NOT NULL,
+    parent_comment_id INTEGER,
     comment_text TEXT NOT NULL,
-    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_comment_review FOREIGN KEY (review_id) REFERENCES public.review(id) ON DELETE CASCADE,
+    CONSTRAINT fk_comment_member FOREIGN KEY (member_id) REFERENCES public.member(id),
+    CONSTRAINT fk_comment_parent_comment FOREIGN KEY (parent_comment_id) REFERENCES public.comment(id) ON DELETE CASCADE
 );
