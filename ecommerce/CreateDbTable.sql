@@ -61,3 +61,22 @@ CREATE TABLE public.sale_order_item (
     CONSTRAINT fk_sale_order_item_sale_order FOREIGN KEY (sale_order_id) REFERENCES public.sale_order(id),
     CONSTRAINT fk_sale_order_item_product FOREIGN KEY (product_id) REFERENCES public.product(id)
 );
+
+CREATE TABLE review (
+    id SERIAL PRIMARY KEY,
+    member_id INT NOT NULL REFERENCES member(id),
+    product_id INT NOT NULL REFERENCES product(id),
+    sale_order_id INT NOT NULL REFERENCES sale_order(id),
+    rating INT CHECK (rating BETWEEN 1 AND 5) NOT NULL,
+    review_text TEXT NOT NULL,
+    last_updated TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE comment (
+    id SERIAL PRIMARY KEY,
+    review_id INT NOT NULL REFERENCES review(id) ON DELETE CASCADE,
+    member_id INT NOT NULL REFERENCES member(id),
+    parent_comment_id INT REFERENCES comment(id) ON DELETE CASCADE,
+    comment_text TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
