@@ -1,4 +1,4 @@
--- Stored procedures and functions for reviews and comments.
+-- Stored procedures and functions for reviews, comments and the admin dashboard.
 -- Validation is done here so the rules also apply when called directly from pgAdmin.
 
 DROP PROCEDURE IF EXISTS create_review(INT, INT, INT, INT, TEXT);
@@ -261,5 +261,170 @@ BEGIN
     END IF;
 
     DELETE FROM comment WHERE id = p_comment_id;
+END;
+$$ LANGUAGE plpgsql;
+
+
+-- ==========================================
+-- ADMIN DASHBOARD
+-- ==========================================
+
+-- 8. Sale order summary. Every filter is optional (NULL = no filter) and they can be combined.
+--    p_group_by 'none' returns one row per ordered product. The other options group the
+--    filtered rows and return order count, customer count, quantity, revenue and average
+--    order value: all, product, category, member, gender, age_group, status.
+--    p_sort_by: order_date, total_amount, quantity, order_count, customer_name, status.
+--    In grouped results, customer_name and status sort by the group name.
+CREATE OR REPLACE FUNCTION get_sale_order_summary(
+    p_start_date DATE DEFAULT NULL,
+    p_end_date DATE DEFAULT NULL,
+    p_product_type VARCHAR DEFAULT NULL,
+    p_gender VARCHAR DEFAULT NULL,
+    p_status VARCHAR DEFAULT NULL,
+    p_age_group VARCHAR DEFAULT NULL,
+    p_group_by VARCHAR DEFAULT 'none',
+    p_sort_by VARCHAR DEFAULT 'order_date'
+)
+RETURNS TABLE (
+    order_id INT,
+    order_date TIMESTAMP,
+    customer_name VARCHAR(50),
+    gender CHAR(1),
+    product_name VARCHAR(255),
+    category VARCHAR(50),
+    quantity NUMERIC,
+    unit_price NUMERIC,
+    total_amount NUMERIC,
+    status VARCHAR(10),
+    group_label VARCHAR(255),
+    order_count BIGINT,
+    customer_count BIGINT,
+    avg_order_value NUMERIC
+)
+AS $$
+DECLARE
+    v_min_age INT := 0;
+    v_max_age INT := 200;
+BEGIN
+    -- Validate the options
+    IF p_group_by IS NULL OR p_group_by NOT IN
+        ('none', 'all', 'product', 'category', 'member', 'gender', 'age_group', 'status') THEN
+        RAISE EXCEPTION 'Invalid group by. Use none, all, product, category, member, gender, age_group or status.';
+    END IF;
+
+    IF p_sort_by IS NULL OR p_sort_by NOT IN
+        ('order_date', 'total_amount', 'quantity', 'order_count', 'customer_name', 'status') THEN
+        RAISE EXCEPTION 'Invalid sort by. Use order_date, total_amount, quantity, order_count, customer_name or status.';
+    END IF;
+
+    IF p_start_date IS NOT NULL AND p_end_date IS NOT NULL AND p_start_date > p_end_date THEN
+        RAISE EXCEPTION 'Start date cannot be after end date.';
+    END IF;
+
+    IF p_gender IS NOT NULL AND p_gender NOT IN ('M', 'F') THEN
+        RAISE EXCEPTION 'Gender must be M or F.';
+    END IF;
+
+    IF p_status IS NOT NULL AND p_status NOT IN ('COMPLETED', 'PACKING', 'CANCELLED') THEN
+        RAISE EXCEPTION 'Status must be COMPLETED, PACKING or CANCELLED.';
+    END IF;
+
+    IF p_age_group IS NOT NULL AND p_age_group NOT IN ('Under 25', '25-34', '35-44', '45 and above') THEN
+        RAISE EXCEPTION 'Age group must be Under 25, 25-34, 35-44 or 45 and above.';
+    END IF;
+
+    -- Turn the age group filter into an age range
+    IF p_age_group = 'Under 25' THEN
+        v_max_age := 24;
+    ELSIF p_age_group = '25-34' THEN
+        v_min_age := 25;
+        v_max_age := 34;
+    ELSIF p_age_group = '35-44' THEN
+        v_min_age := 35;
+        v_max_age := 44;
+    ELSIF p_age_group = '45 and above' THEN
+        v_min_age := 45;
+    END IF;
+
+    IF p_group_by = 'none' THEN
+        -- One row per ordered product, no grouping
+        RETURN QUERY
+        SELECT t.order_id, t.order_datetime, t.username, t.gender, t.product_name, t.product_type,
+               t.quantity, t.unit_price, t.line_total, t.status,
+               CAST(NULL AS VARCHAR(255)), CAST(NULL AS BIGINT), CAST(NULL AS BIGINT), CAST(NULL AS NUMERIC)
+        FROM (
+            -- Join the four tables and work out each line total and the member's age
+            SELECT so.id AS order_id, soi.id AS item_id, so.order_datetime, so.status,
+                   m.id AS member_id, m.username, m.gender,
+                   p.name AS product_name, p.product_type, soi.quantity, p.unit_price,
+                   soi.quantity * p.unit_price AS line_total,
+                   DATE_PART('year', CURRENT_DATE) - DATE_PART('year', m.dob) AS age
+            FROM sale_order so
+            JOIN member m ON m.id = so.member_id
+            JOIN sale_order_item soi ON soi.sale_order_id = so.id
+            JOIN product p ON p.id = soi.product_id
+        ) t
+        WHERE (p_start_date IS NULL OR t.order_datetime >= p_start_date)
+          AND (p_end_date IS NULL OR t.order_datetime < p_end_date + 1)
+          AND (p_product_type IS NULL OR t.product_type = p_product_type)
+          AND (p_gender IS NULL OR t.gender = p_gender)
+          AND (p_status IS NULL OR t.status = p_status)
+          AND t.age BETWEEN v_min_age AND v_max_age
+        ORDER BY
+            CASE WHEN p_sort_by = 'total_amount' THEN t.line_total END DESC,
+            CASE WHEN p_sort_by = 'quantity' THEN t.quantity END DESC,
+            CASE WHEN p_sort_by = 'customer_name' THEN t.username END ASC,
+            CASE WHEN p_sort_by = 'status' THEN t.status END ASC,
+            t.order_datetime DESC, t.order_id DESC, t.item_id;
+    ELSE
+        -- Grouped summary: g.group_label holds the value each row is grouped by
+        RETURN QUERY
+        SELECT CAST(NULL AS INT), MAX(g.order_datetime), CAST(NULL AS VARCHAR(50)), CAST(NULL AS CHAR(1)),
+               CAST(NULL AS VARCHAR(255)), CAST(NULL AS VARCHAR(50)),
+               SUM(g.quantity), CAST(NULL AS NUMERIC), SUM(g.line_total), CAST(NULL AS VARCHAR(10)),
+               g.group_label,
+               COUNT(DISTINCT g.order_id), COUNT(DISTINCT g.member_id),
+               ROUND(SUM(g.line_total) / COUNT(DISTINCT g.order_id), 2)
+        FROM (
+            SELECT t.*,
+                   CASE p_group_by
+                       WHEN 'all' THEN 'All orders'
+                       WHEN 'product' THEN t.product_name
+                       WHEN 'category' THEN t.product_type
+                       WHEN 'member' THEN t.username
+                       WHEN 'gender' THEN CASE t.gender WHEN 'M' THEN 'Male' ELSE 'Female' END
+                       WHEN 'age_group' THEN
+                           CASE WHEN t.age < 25 THEN 'Under 25'
+                                WHEN t.age < 35 THEN '25-34'
+                                WHEN t.age < 45 THEN '35-44'
+                                ELSE '45 and above' END
+                       WHEN 'status' THEN t.status
+                   END AS group_label
+            FROM (
+                SELECT so.id AS order_id, soi.id AS item_id, so.order_datetime, so.status,
+                       m.id AS member_id, m.username, m.gender,
+                       p.name AS product_name, p.product_type, soi.quantity, p.unit_price,
+                       soi.quantity * p.unit_price AS line_total,
+                       DATE_PART('year', CURRENT_DATE) - DATE_PART('year', m.dob) AS age
+                FROM sale_order so
+                JOIN member m ON m.id = so.member_id
+                JOIN sale_order_item soi ON soi.sale_order_id = so.id
+                JOIN product p ON p.id = soi.product_id
+            ) t
+            WHERE (p_start_date IS NULL OR t.order_datetime >= p_start_date)
+              AND (p_end_date IS NULL OR t.order_datetime < p_end_date + 1)
+              AND (p_product_type IS NULL OR t.product_type = p_product_type)
+              AND (p_gender IS NULL OR t.gender = p_gender)
+              AND (p_status IS NULL OR t.status = p_status)
+              AND t.age BETWEEN v_min_age AND v_max_age
+        ) g
+        GROUP BY g.group_label
+        ORDER BY
+            CASE WHEN p_sort_by = 'total_amount' THEN SUM(g.line_total) END DESC,
+            CASE WHEN p_sort_by = 'quantity' THEN SUM(g.quantity) END DESC,
+            CASE WHEN p_sort_by = 'order_count' THEN COUNT(DISTINCT g.order_id) END DESC,
+            CASE WHEN p_sort_by IN ('customer_name', 'status') THEN g.group_label END ASC,
+            MAX(g.order_datetime) DESC, g.group_label;
+    END IF;
 END;
 $$ LANGUAGE plpgsql;
