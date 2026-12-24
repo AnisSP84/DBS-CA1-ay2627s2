@@ -1,0 +1,9 @@
+/* The product being reviewed is shown in the heading */
+#pageHeading {
+  word-break: break-word;
+}
+
+#productId::placeholder,
+#reviewText::placeholder {
+  color: #aaa;
+}

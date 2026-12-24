@@ -1,0 +1,15 @@
+.warning-box {
+  background: #fff4e5;
+  border: 1px solid #ffd8a8;
+  color: #8a5300;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  margin-bottom: 20px;
+}
+
+#reviewId[readonly] {
+  background: #f0f3f7;
+  color: #666;
+  cursor: not-allowed;
+}

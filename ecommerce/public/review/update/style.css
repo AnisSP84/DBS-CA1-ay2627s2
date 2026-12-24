@@ -1,0 +1,6 @@
+/* The review id is locked when the member arrives from My Reviews */
+#reviewId[readonly] {
+  background: #f0f3f7;
+  color: #666;
+  cursor: not-allowed;
+}

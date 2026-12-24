@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Create Review – HydroMax Shop</title>
+  <link rel="stylesheet" href="/review/review.css"/>
+  <link rel="stylesheet" href="/review/create/style.css"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="nav-icon">💧</span>
+      <span>HydroMax Shop</span>
+    </div>
+    <div class="nav-links">
+      <span class="nav-welcome">Welcome, <strong id="navUsername">User</strong></span>
+      <a href="/product/retrieve" class="nav-link">Products</a>
+      <a href="/review/retrieve/all" class="nav-link">My Reviews</a>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <div class="card">
+      <h1 id="pageHeading">Create Review</h1>
+      <p class="subtitle">Share your experience with a product from a completed order.</p>
+
+      <div id="message" class="message hidden"></div>
+
+      <form id="reviewForm" novalidate>
+        <div class="form-group">
+          <label for="productId">Product Id</label>
+          <input type="number" id="productId" placeholder="e.g. 10"/>
+        </div>
+        <div class="form-group">
+          <label for="rating">Rating</label>
+          <select id="rating">
+            <option value="">Select rating</option>
+            <option value="5">★★★★★ – 5 Excellent</option>
+            <option value="4">★★★★ – 4 Good</option>
+            <option value="3">★★★ – 3 Average</option>
+            <option value="2">★★ – 2 Poor</option>
+            <option value="1">★ – 1 Terrible</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="reviewText">Review Text</label>
+          <textarea id="reviewText" rows="5" placeholder="What did you think of this product?"></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Create</button>
+          <a href="/product/retrieve" class="btn btn-secondary">Back to Products</a>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>© 2025 HydroMax Shop · ST0525 Database Systems CA1</p>
+  </footer>
+
+  <script src="/review/common.js"></script>
+  <script src="/review/create/script.js"></script>
+</body>
+</html>
