@@ -25,13 +25,19 @@
   <!-- Page Header -->
   <div class="page-header">
     <div class="page-header-inner">
-      <h1>Our Products</h1>
-      <p>Discover our range of premium stainless steel bottles</p>
+      <h1 id="pageTitle">Our Products</h1>
+      <p id="pageSubtitle">Discover our range of premium stainless steel bottles</p>
     </div>
   </div>
 
   <!-- Main Content -->
   <main class="main-content">
+
+    <!-- Message -->
+    <div id="message" class="message hidden"></div>
+
+    <!-- Product list view -->
+    <div id="productListView">
 
     <!-- Search & Filter Bar -->
     <div class="filter-bar">
@@ -65,9 +71,6 @@
       <span id="productCount">Loading products...</span>
     </div>
 
-    <!-- Message -->
-    <div id="message" class="message hidden"></div>
-
     <!-- Product Grid -->
     <div class="product-grid" id="productGrid">
       <!-- Skeleton loaders -->
@@ -79,12 +82,18 @@
       <div class="product-card skeleton"></div>
     </div>
 
+    </div>
+
+    <!-- Single product view (opened with /product/retrieve?id=...) -->
+    <section id="productDetail" class="hidden"></section>
+
   </main>
 
   <footer class="footer">
     <p>© 2025 HydroMax Shop · ST0525 Database Systems CA1</p>
   </footer>
 
+  <script src="/review/common.js"></script>
   <script src="/product/retrieve/script.js"></script>
 </body>
 </html>
