@@ -153,7 +153,9 @@
             <select id="sortBy" class="filter-input">
               <option value="order_date">Order Date (Latest First)</option>
               <option value="total_amount">Total Amount (Highest First)</option>
-              <option value="customer_name">Customer Name (A–Z)</option>
+              <option value="quantity">Quantity (Highest First)</option>
+              <option value="order_count">Number of Orders (Grouped Views)</option>
+              <option value="customer_name">Customer / Group Name (A–Z)</option>
               <option value="status">Status</option>
             </select>
           </div>
@@ -179,6 +181,32 @@
             </select>
           </div>
 
+          <!-- Age Group -->
+          <div class="filter-group">
+            <label class="filter-label">Age Group</label>
+            <select id="ageGroupFilter" class="filter-input">
+              <option value="">All Ages</option>
+              <option value="Under 25">Under 25</option>
+              <option value="25-34">25–34</option>
+              <option value="35-44">35–44</option>
+              <option value="45 and above">45 and above</option>
+            </select>
+          </div>
+
+          <!-- Group By -->
+          <div class="filter-group">
+            <label class="filter-label">View / Group By</label>
+            <select id="groupBy" class="filter-input">
+              <option value="none">Order Lines (No Grouping)</option>
+              <option value="product">Group by Product</option>
+              <option value="category">Group by Category</option>
+              <option value="member">Group by Customer</option>
+              <option value="gender">Group by Gender</option>
+              <option value="age_group">Group by Age Group</option>
+              <option value="status">Group by Order Status</option>
+            </select>
+          </div>
+
         </div>
 
         <!-- Search Button -->
@@ -201,7 +229,7 @@
 
         <div class="table-wrapper">
           <table class="data-table" id="summaryTable">
-            <thead>
+            <thead id="summaryTableHead">
               <tr>
                 <th>Order ID</th>
                 <th>Order Date</th>
