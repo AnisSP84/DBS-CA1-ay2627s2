@@ -66,7 +66,7 @@ CREATE TABLE public.sale_order_item (
 );
 
 -- ============================================
--- CREATE TABLES (Added: Review & Comment features)
+-- CREATE TABLES
 -- ============================================
 
 CREATE TABLE public.review (
