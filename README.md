@@ -1,6 +1,6 @@
 # HydroMax Shop – ST0525 Database Systems CA1
 
-An online shopping web application (Node.js + Express + PostgreSQL) for stainless steel bottles. This adds three features to the starter code:
+An online shopping web application (Node.js + Express + PostgreSQL) for stainless steel bottles. This submission adds three features to the starter code:
 
 1. **Review management** – members review products they have received.
 2. **Comment management** – members comment on reviews and reply to each other in threads.
@@ -19,21 +19,36 @@ All validation and business rules are implemented in **PostgreSQL stored procedu
 
 ## 1. Set up the database
 
-Create a database named **`ecommerce`** in pgAdmin, then choose **one** option.
+Create an empty database named **`ecommerce`** in pgAdmin, then choose **one** option.
 
-### Option A (recommended): restore the submitted backup
+### Option A (easiest): run one script
+
+`ecommerce/SetupDatabase.sql` builds the whole database in one run: all tables (including `review` and `comment`), the sample data, and all 8 functions and procedures. It works on any recent PostgreSQL version.
+
+1. In pgAdmin, right-click the `ecommerce` database and choose **Query Tool**.
+2. Click the **Open File** (folder) icon, choose `ecommerce/SetupDatabase.sql`, then click **Execute** (the play button, or F5).
+
+Or from a terminal:
+
+```bash
+psql -U postgres -d ecommerce -f ecommerce/SetupDatabase.sql
+```
+
+The script drops and recreates every table, so run it on an empty database. Every sample member's password is `Password1!`.
+
+### Option B: restore the submitted backup
 
 The backup file inside `YourName_Db.zip` contains everything: the 5 starter tables with data, the new `review` and `comment` tables, and all 8 functions and procedures.
 
 Right-click the `ecommerce` database → **Restore…** → select the backup file → **Restore**.
 
-### Option B: build it on top of the module's database
+### Option C: build it on top of the module's database
 
 1. Restore the module's original `ecommerce_db_restore.sql` into the `ecommerce` database.
 2. In the Query Tool, run the two `CREATE TABLE` statements at the bottom of `ecommerce/CreateDbTable.sql` (`public.review` and `public.comment`, everything after the second `-- CREATE TABLES` heading).
 3. Run the whole of `ecommerce/functions_&_stored_procedures.sql`.
 
-> Do not run the complete `CreateDbTable.sql` on a database that already has data. It drops and recreates every table. If you do build the database from `CreateDbTable.sql` and `SeedData.sql`, the seed file's password hash belongs to the password `password` (not `Password1!`).
+> Do not run the complete `CreateDbTable.sql` on a database that already has data. It drops and recreates every table. If you build the database from `CreateDbTable.sql` and the original `SeedData.sql`, the seed file's password hash belongs to the password `password` (not `Password1!`).
 
 ### Check the database is ready
 
@@ -155,6 +170,7 @@ ecommerce/
 ├── app.js                     Express app, registers routes and pages
 ├── CreateDbTable.sql          Starter tables plus the review and comment tables
 ├── SeedData.sql               Starter seed data
+├── SetupDatabase.sql          Tables, sample data and functions in one script
 ├── functions_&_stored_procedures.sql   All 8 functions and procedures
 ├── config/database.js         PostgreSQL connection
 ├── middleware/auth.js         verifyToken and verifyAdmin
