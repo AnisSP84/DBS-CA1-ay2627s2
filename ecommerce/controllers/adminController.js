@@ -5,7 +5,7 @@ const getSaleOrderSummary = async (req, res) => {
   try {
     const { startDate, endDate, productType, gender, status, ageGroup, groupBy, sortBy } = req.query;
 
-    // Empty filters mean "no filter"; the database validates the values
+    // Empty filters mean "no filter" the database validates the values
     const filters = {
       startDate: toNull(startDate),
       endDate: toNull(endDate),

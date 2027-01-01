@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const username = localStorage.getItem("username") || "Admin";
   document.getElementById("navUsername").textContent = username;
 
-  // Set default date range: last 6 months to today
+  // Set default date range to last 6 months to today
   const today = new Date();
   const sixMonthsAgo = new Date();
   sixMonthsAgo.setMonth(today.getMonth() - 6);
